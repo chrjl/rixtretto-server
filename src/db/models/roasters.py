@@ -24,7 +24,6 @@ class Roaster(BaseWithNormalizedName):
 
     Optional attributes:
         city(str)
-        state(str)
         equipment_brand(str)
         equipment_model(str)
         equipment_capacity(float): in kg
@@ -70,12 +69,11 @@ class Roaster(BaseWithNormalizedName):
         "comment": "Identity information of companies, people, or users that roast coffees."
     }
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    city: Mapped[str | None]
-    state: Mapped[str | None]
-    country: Mapped[str] = mapped_column(
-        ForeignKey("countries.id")
+    id: Mapped[int] = mapped_column(
+        ForeignKey("identities.id", onupdate="CASCADE"), primary_key=True
     )
+    city: Mapped[str | None]
+    country: Mapped[str] = mapped_column(ForeignKey("countries.id"))
     details: Mapped[dict] = mapped_column(
         nullable=True,
         server_default="{}",
