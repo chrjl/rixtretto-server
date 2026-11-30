@@ -65,14 +65,49 @@ def upgrade() -> None:
         sa.Column("country_id", sa.String(length=2), nullable=False),
         sa.Column("date_opened", sa.DateTime(), nullable=True),
         sa.Column("date_closed", sa.DateTime(), nullable=True),
-        sa.Column("details", sa.JSON(), nullable=False),
+        sa.Column("details", sa.JSON(), nullable=False, server_default="{}"),
         sa.ForeignKeyConstraint(["country_id"], ["countries.id"]),
         sa.ForeignKeyConstraint(["identity_id"], ["identities.id"], onupdate="CASCADE"),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_location_associations")),
     )
 
+    op.drop_column("roasters", "equipment_model")
+    op.drop_column("roasters", "equipment_brand")
+    op.drop_column("roasters", "equipment_capacity")
+    op.drop_column("roasters", "city")
+    op.drop_column("roasters", "state")
+    op.drop_column("roasters", "country")
+    op.drop_column("roasters", "details")
+    op.drop_column("roasters", "name")
+    op.drop_column("roasters", "normalized_name")
+    op.create_foreign_key(
+        None, "roasters", "identities", ["id"], ["id"], onupdate="CASCADE"
+    )
+
+    op.drop_column("service", "name")
+    op.drop_column("service", "normalized_name")
+    op.create_foreign_key(
+        None, "service", "identities", ["id"], ["id"], onupdate="CASCADE"
+    )
+
 
 def downgrade() -> None:
     """Downgrade schema."""
+    op.add_column("roasters", sa.Column("name", sa.String))
+    op.add_column("roasters", sa.Column("normalized_name", sa.String))
+    op.add_column("roasters", sa.Column("city", sa.String))
+    op.add_column("roasters", sa.Column("state", sa.String))
+    op.add_column("roasters", sa.Column("country", sa.String))
+    op.add_column("roasters", sa.Column("equipment_brand", sa.String))
+    op.add_column("roasters", sa.Column("equipment_capacity", sa.Float))
+    op.add_column("roasters", sa.Column("equipment_model", sa.String))
+    op.add_column("roasters", sa.Column("details", sa.JSON))
+
+    op.drop_constraint("fk_roasters_id_identities", "roasters")
+
+    op.add_column("service", sa.Column("name", sa.String))
+    op.add_column("service", sa.Column("normalized_name", sa.String))
+    op.drop_constraint("fk_service_id_identities", "service")
+
     op.drop_table("location_associations")
     op.drop_table("identities")
