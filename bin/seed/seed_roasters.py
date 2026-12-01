@@ -15,14 +15,36 @@ def roaster_data(path):
     with open(path + "roasters.csv") as csvfile:
         reader = csv.DictReader(csvfile, quoting=csv.QUOTE_NOTNULL)
         for row in reader:
-            if (name := row["name"]) in details_lookup:
-                row["details"] = details_lookup[name]
-
-            row["equipment_capacity"] = (
-                float(row["equipment_capacity"]) if row["equipment_capacity"] else None
+            result.append(
+                {
+                    "identity": {
+                        "name": row["name"],
+                        "city": row.get("city", None),
+                        "country_id": row.get("country_id", None),
+                    },
+                    "location": {
+                        "city": row.get("city", None),
+                        "state": row.get("state", None),
+                        "country_id": row.get("country_id", None),
+                    },
+                    "equipment": (
+                        [
+                            {
+                                "brand": row.get("equipment_brand", None),
+                                "model": row.get("equipment_model", None),
+                                "capacity": (
+                                    float(row["equipment_capacity"])
+                                    if row.get("equipment_capacity")
+                                    else None
+                                ),
+                            }
+                        ]
+                        if row.get("equipment_model")
+                        else None
+                    ),
+                    "details": details_lookup.get(row["name"], {}),
+                }
             )
-
-            result.append(row)
 
     return result
 
@@ -31,10 +53,32 @@ def sample_roaster_data():
     return roaster_data(SAMPLE_DATA_DIR)
 
 
-def sample_roaster_objects():
-    from db.models import Roaster
+def sample_roaster_identity_objects():
+    from db.models import Roaster, Identity, Location
 
-    return [Roaster(**row) for row in sample_roaster_data()]
+    result = []
+
+    for data in sample_roaster_data():
+        identity = Identity(**data["identity"])
+        result.append(identity)
+
+        identity.roaster = Roaster()
+        identity.locations.append(
+            Location(
+                type="roastery",
+                is_public=False,
+                **data["location"],
+                details=(
+                    {"equipment": data["equipment"]} if data.get("equipment") else {}
+                ),
+            )
+        )
+
+    return result
+
+
+def sample_roaster_objects():
+    return [identity.roaster for identity in sample_roaster_identity_objects()]
 
 
 if __name__ == "__main__":

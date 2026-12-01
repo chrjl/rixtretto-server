@@ -71,8 +71,14 @@ def sample_ingredient_objects(engine):
 
 def sample_menu_item_objects(engine):
     from sqlalchemy.orm import Session
+    from sqlalchemy import select
 
-    from db.models import MenuItem, MenuItemVariant, MenuItemIngredientAssociation
+    from db.models import (
+        Identity,
+        MenuItem,
+        MenuItemVariant,
+        MenuItemIngredientAssociation,
+    )
     from db import queries
 
     result = []
@@ -82,12 +88,11 @@ def sample_menu_item_objects(engine):
         service_name = row.get("service_name")
 
         with Session(engine) as session:
-
             service_id: int | None = getattr(
                 session.execute(
-                    queries.Service()
-                    .filter_by_name({"starts_with": service_name})
-                    .select(["id"])
+                    select(Identity.id).where(
+                        Identity.normalized_name == normalized_text(service_name)
+                    )
                 ).first(),
                 "id",
             )
@@ -127,8 +132,8 @@ def seed_objects():
     ingredient_objects = sample_ingredient_objects(engine)
 
     with Session(engine) as session:
-        session.add_all(ingredient_objects)
-        session.commit()
+        # session.add_all(ingredient_objects)
+        # session.commit()
 
         session.add_all(sample_menu_item_objects(engine))
         session.commit()
