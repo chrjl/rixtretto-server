@@ -79,7 +79,7 @@ def sample_roasted_coffee_objects(engine):
         with Session(engine) as session:
             roaster_name = roasted_coffee.get("roaster_name")
             roaster_id = session.execute(
-                select(models.Roaster.id).where(models.Roaster.name == roaster_name)
+                select(models.Identity.id).where(models.Identity.name == roaster_name)
             ).scalar()
 
         if roaster_id is None:
