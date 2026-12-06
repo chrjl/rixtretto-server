@@ -55,11 +55,11 @@ class CoffeeComponent(Base[models.CoffeeComponent]):
                 )
             )
 
-        self._joins.append(
-            outerjoin(
-                models.CoffeeComponent,
+        self._join_targets.append(
+            (
                 models.GreenCoffee,
                 models.CoffeeComponent.green_id == models.GreenCoffee.id,
+                True,
             )
         )
 

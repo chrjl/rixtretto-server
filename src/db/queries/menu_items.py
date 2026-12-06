@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import select, Select
 
 from db import models
 from .base import Base
@@ -6,7 +6,6 @@ from .base import Base
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from sqlalchemy import Select
     from typing import Self
 
 
@@ -15,7 +14,9 @@ class MenuItem(Base[models.MenuItem]):
         super().__init__(models.MenuItem, *ids, pkey="normalized_name")
 
     def filter_by_service(self, ids: list[int] | Select[models.Service]) -> Self:
-        self._filters.append(models.MenuItem.service_id.in_(ids))
+        if (type(ids) == Select) or (type(ids) == list and len(ids)) > 0:
+            self._filters.append(models.MenuItem.service_id.in_(ids))
+            
         return self
 
     def variants(self):

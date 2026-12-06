@@ -16,13 +16,7 @@ class GreenCoffee(Base[models.GreenCoffee]):
         super().__init__(models.GreenCoffee, *ids)
 
     def filter_by_tag(self, tag_name: str, values: list[str] = []) -> Self:
-        self._joins.append(
-            join(
-                models.GreenCoffee,
-                models.GreenCoffeeTag,
-                models.GreenCoffee.id == models.GreenCoffeeTag.green_id,
-            )
-        )
+        self._join_targets.append(models.GreenCoffeeTag)
 
         self._filters.append(
             and_(

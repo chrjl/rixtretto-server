@@ -16,13 +16,7 @@ class RoastedCoffee(Base[models.RoastedCoffee]):
         super().__init__(models.RoastedCoffee, *ids)
 
     def filter_by_tag(self, tag_name: str, values: list[str] = []) -> Self:
-        self._joins.append(
-            join(
-                models.RoastedCoffee,
-                models.RoastedCoffeeTag,
-                models.RoastedCoffee.id == models.RoastedCoffeeTag.roasted_id,
-            )
-        )
+        self._join_targets.append(models.RoastedCoffeeTag)
 
         self._filters.append(
             and_(
@@ -44,22 +38,24 @@ class RoastedCoffee(Base[models.RoastedCoffee]):
         return self
 
     def filter_by_process(self, processes: list[str] = []) -> Self:
+        from typing import NamedTuple
+        from .base import JoinArgs
+
         processes = [normalized_text(process) for process in processes]
 
-        self._joins.append(
-            join(
-                models.RoastedCoffee,
+        self._join_targets.extend(
+            [
                 models.CoffeeComponent,
-                models.RoastedCoffee.id == models.CoffeeComponent.roasted_id,
-            )
-            .outerjoin(
-                models.GreenCoffee,
-                models.CoffeeComponent.green_id == models.GreenCoffee.id,
-            )
-            .join(
-                models.GreenCoffeeTag,
-                models.GreenCoffee.id == models.GreenCoffeeTag.green_id,
-            ),
+                (
+                    models.GreenCoffee,
+                    models.GreenCoffee.id == models.CoffeeComponent.green_id,
+                    True,
+                ),
+                (
+                    models.GreenCoffeeTag,
+                    models.GreenCoffeeTag.green_id == models.GreenCoffee.id,
+                ),
+            ]
         )
 
         self._filters.append(
@@ -77,20 +73,19 @@ class RoastedCoffee(Base[models.RoastedCoffee]):
     def filter_by_variety(self, varieties: list[str] = []) -> Self:
         varieties = [normalized_text(variety) for variety in varieties]
 
-        self._joins.append(
-            join(
-                models.RoastedCoffee,
+        self._join_targets.extend(
+            [
                 models.CoffeeComponent,
-                models.RoastedCoffee.id == models.CoffeeComponent.roasted_id,
-            )
-            .outerjoin(
-                models.GreenCoffee,
-                models.CoffeeComponent.green_id == models.GreenCoffee.id,
-            )
-            .join(
-                models.GreenCoffeeTag,
-                models.GreenCoffee.id == models.GreenCoffeeTag.green_id,
-            ),
+                (
+                    models.GreenCoffee,
+                    models.GreenCoffee.id == models.CoffeeComponent.green_id,
+                    True,
+                ),
+                (
+                    models.GreenCoffeeTag,
+                    models.GreenCoffee.id == models.GreenCoffeeTag.green_id,
+                ),
+            ]
         )
 
         self._filters.append(
