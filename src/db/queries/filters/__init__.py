@@ -1,7 +1,7 @@
 from api.types import BaseModel
 from pydantic import MISSING
 from .name_filter import NameFilter, name_filter_clauses
-from .location_filter import LocationFilter
+from .location_filter import LocationFilter, location_filter_clauses
 from .coffee_filter import CoffeeFilter, coffee_filter_clauses
 
 
