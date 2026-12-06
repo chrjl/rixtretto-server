@@ -32,9 +32,7 @@ class Origin(Base[models.Origin]):
         )
 
         return select_stmt.where(
-            models.Origin.id.in_(
-                select(suborigins_cte(origin_ids=self.select(["id"])))
-            )
+            models.Origin.id.in_(select(suborigins_cte(origin_ids=self.select(["id"]))))
         )
 
     def green_coffees(
@@ -140,10 +138,11 @@ class Origin(Base[models.Origin]):
 
         return green_coffee_varieties.union(generic_component_varieties)
 
-    def roasters(self) -> Select[models.Roaster]:
+    def roasters(self) -> Select[models.Identity]:
         """Roasters of catalogued coffees."""
         return (
-            select(models.Roaster)
+            select(models.Identity)
+            .join_from(models.Identity, models.Roaster)
             .join_from(models.Roaster, models.RoastedCoffee)
             .join_from(models.RoastedCoffee, models.CoffeeComponent)
             .outerjoin_from(models.CoffeeComponent, models.GreenCoffee)

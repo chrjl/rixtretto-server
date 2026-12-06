@@ -32,13 +32,18 @@ class Country(Base[models.Country]):
         """List of suborigin `Origin` objects of a `Country`, inclusive."""
         pass
 
-    def roasters(self) -> Select[models.Roaster]:
+    def roasters(self) -> Select[models.Identity]:
         return (
-            select(models.Roaster)
+            select(models.Identity)
             .join_from(
+                models.Identity,
                 models.Country,
+                models.Identity.country_id == models.Country.id,
+            )
+            .join_from(
+                models.Identity,
                 models.Roaster,
-                models.Roaster.country == models.Country.id,
+                models.Roaster.id == models.Identity.id
             )
             .where(models.Country.id.in_(self.select(["id"])))
         )
