@@ -2,14 +2,21 @@ from sqlalchemy import select, Select
 from db import models
 from db.queries.filters import NameFilter, name_filter_clauses
 
-from typing import TYPE_CHECKING, TypeVar, Type, Generic, Sequence, cast
+from typing import TYPE_CHECKING, TypeVar, Type, Generic, Sequence, cast, NamedTuple
 
 if TYPE_CHECKING:
     from typing import Self
-    from sqlalchemy import ColumnElement, Join
+    from sqlalchemy import ColumnElement
 
 
 T = TypeVar("T", bound=models.Base)
+
+
+class JoinArgs(NamedTuple):
+    target: type[models.Base]
+    on: ColumnElement[bool] | None = None
+    isouter: bool = False
+    isfull: bool = False
 
 
 class Base(Generic[T]):
@@ -21,7 +28,7 @@ class Base(Generic[T]):
     ):
         self._model = model
         self._filters: list[ColumnElement] = []
-        self._joins: list[Join] = []
+        self._join_targets: list[type[models.Base] | tuple] = []
         self._pkey: str = pkey
 
         if ids:
@@ -31,23 +38,19 @@ class Base(Generic[T]):
         self,
         columns: list[str] | None = None,
     ) -> Select[T]:
-        if columns is None:
-            return (
-                select(self._model)
-                .group_by(getattr(self._model, self._pkey))
-                .select_from(self._model, *self._joins)
-                .where(*self._filters)
-            )
-
-        return cast(
-            Select[T],
-            (
-                select(*[getattr(self._model, c) for c in columns])
-                .group_by(getattr(self._model, self._pkey))
-                .select_from(self._model, *self._joins)
-                .where(*self._filters)
-            ),
+        query = (
+            select(self._model)
+            if columns is None
+            else cast(Select[T], (select(*[getattr(self._model, c) for c in columns])))
         )
+
+        for join_target in self._join_targets:
+            if isinstance(join_target, tuple):
+                query = query.join(*join_target)
+            else:
+                query = query.join(join_target)
+
+        return query.group_by(getattr(self._model, self._pkey)).where(*self._filters)
 
     def get(self, attribute: str, cols: list[str] | None = None):
         if cols is not None:
